@@ -87,6 +87,38 @@ Deno.test("[ssr] merge class names", async () => {
   );
 });
 
+Deno.test("[ssr] style element keeps CSS comparisons and text", async () => {
+  const output = await renderToString(
+    <div
+      style={{
+        color: "red",
+        "& > p": { color: "blue" },
+        "@media (width < 600px)": { color: "green" },
+        "::before": { content: "a > b" },
+      }}
+    />,
+  );
+  assert(output.includes("] > p{color:blue}"));
+  assert(output.includes("@media (width < 600px)"));
+  assert(output.includes('content:"a > b"'));
+});
+
+Deno.test("[ssr] style text cannot close its own element", async () => {
+  const output = await renderToString(<div style={{ "::before": { content: "</StYle>" } }} />);
+  assertEquals(output.match(/<\/style>/gi)?.length, 1);
+});
+
+Deno.test("[ssr] enumerated attributes keep both boolean values", async () => {
+  const props = { draggable: true, spellcheck: false, "aria-pressed": true, "aria-expanded": false, disabled: true, hidden: false };
+  const output = await renderToString(<button {...props} />);
+  assert(output.includes('<button draggable="true" spellcheck="false" aria-pressed="true" aria-expanded="false" disabled>'));
+});
+
+Deno.test("[ssr] vendor-prefixed style properties", async () => {
+  const output = await renderToString(<div style={{ WebkitLineClamp: 2, MozAppearance: "none", msTransform: "none" }} />);
+  assert(output.includes('style="-webkit-line-clamp:2;-moz-appearance:none;-ms-transform:none"'));
+});
+
 Deno.test("[ssr] style to css(inline)", async () => {
   assertEquals(
     await renderToString(<div style="display:flex" />),

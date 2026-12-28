@@ -13,6 +13,7 @@ export const isFunction = (v: unknown): v is Function => typeof v === "function"
 export const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
 export const isPlainObject = (v: unknown): v is Record<string | symbol, unknown> =>
   isObject(v) && (v.constructor === Object || v.constructor === undefined);
+export const isEnumeratedAttribute = (name: string) => /^(?:aria-.+|draggable|spellcheck|contenteditable)$/i.test(name);
 export const toHyphenCase = (k: string) => k.replace(/[a-z][A-Z]/g, (m) => m.charAt(0) + "-" + m.charAt(1).toLowerCase());
 
 /** calculates the hash code (32-bit) of a string. */
@@ -106,7 +107,7 @@ export const renderStyle = (style: Record<string, unknown>): string => {
   for (const [k, v] of Object.entries(style)) {
     const vt = typeof v;
     if (vt === "string" || vt === "number") {
-      const cssKey = toHyphenCase(k);
+      const cssKey = toHyphenCase(k).replace(/^(Webkit|Moz|ms)(?=-)/, prefix => "-" + prefix.toLowerCase());
       const cssValue = vt === "number" ? (regexpIsNonDimensional.test(k) ? "" + v : v + "px") : "" + v;
       css += (css ? ";" : "") + cssKey + ":" + (cssKey === "content" ? JSON.stringify(cssValue) : cssValue);
     }
