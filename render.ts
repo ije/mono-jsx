@@ -36,6 +36,7 @@ import {
   cx,
   escapeHTML,
   hashCode,
+  isEnumeratedAttribute,
   isFunction,
   isObject,
   isPlainObject,
@@ -168,7 +169,8 @@ const urlPatternCache = new Map<string, URLPattern | null>();
 const hmacKeyCache = new Map<string, Promise<CryptoKey>>();
 const isVNode = (v: unknown): v is VNode => Array.isArray(v) && v.length === 3 && v[2] === $vnode;
 const isReactive = (v: unknown): v is Signal | Compute => v instanceof Signal || v instanceof Compute;
-const escapeCSSText = (str: string): string => str.replace(/[><]/g, (m) => m.charCodeAt(0) === 60 ? "&lt;" : "&gt;");
+// Style elements contain raw CSS. Escape only the start of a closing style tag.
+const escapeCSSText = (str: string): string => str.replace(/<(?=\/style)/gi, "\\3c ");
 const toAttrStringLit = (str: string) => '"' + escapeHTML(str) + '"';
 const errorStringify = (err: unknown) => err instanceof Error ? err.message : String(err);
 
@@ -1241,7 +1243,7 @@ function renderAttr(
       break;
     case "style":
       if (isString(attrValue)) {
-        attr = ' style="' + escapeCSSText(attrValue) + '"';
+        attr = " style=" + toAttrStringLit(attrValue);
       } else if (isPlainObject(attrValue)) {
         const { inline, css } = styleToCSS(attrValue);
         if (css) {
@@ -1323,6 +1325,8 @@ function renderAttr(
           + rc.fidGenerator.genId(attrValue)
           + (scopeId !== undefined ? "," + scopeId : "")
           + ')"';
+      } else if (typeof attrValue === "boolean" && isEnumeratedAttribute(attrName)) {
+        attr = " " + escapeHTML(attrName) + "=" + toAttrStringLit(String(attrValue));
       } else if (attrValue === false || attrValue === null || attrValue === undefined) {
         // skip false, null or undefined attributes
       } else {

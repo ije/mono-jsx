@@ -1,3 +1,5 @@
+import { isEnumeratedAttribute } from "./utils.ts";
+
 declare global {
   var $renderAttr: (el: Element, attrName: string, getter: () => unknown) => () => void;
   var $renderToggle: (el: Element, getter: () => unknown) => () => void;
@@ -15,7 +17,7 @@ export const renderAttr = (el: Element, attrName: string, getter: () => unknown)
       (target as HTMLInputElement).value = String(value);
     } else if (attrName === "checked") {
       (target as HTMLInputElement).checked = Boolean(value);
-    } else if (typeof value === "boolean") {
+    } else if (typeof value === "boolean" && !isEnumeratedAttribute(attrName)) {
       target.toggleAttribute(attrName, value);
     } else if (value === null || value === undefined) {
       target.removeAttribute(attrName);

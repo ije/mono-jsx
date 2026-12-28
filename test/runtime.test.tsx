@@ -411,7 +411,7 @@ Deno.test("[runtime] signals(boolean)", sanitizeFalse, async () => {
     this.disable = false;
     return (
       <div>
-        <input disabled={this.disable} />
+        <input disabled={this.disable} aria-disabled={this.disable} />
         <button type="button" onClick={() => this.disable = !this.disable} />
       </div>
     );
@@ -424,16 +424,19 @@ Deno.test("[runtime] signals(boolean)", sanitizeFalse, async () => {
   const input = await page.$("div input");
   assert(input);
   assert(!(await input.evaluate((el: HTMLInputElement) => el.hasAttribute("disabled"))));
+  assertEquals(await input.evaluate((el: HTMLInputElement) => el.getAttribute("aria-disabled")), "false");
 
   const button = await page.$("div button");
   assert(button);
   await button.click();
 
   assert(await input.evaluate((el: HTMLInputElement) => el.hasAttribute("disabled")));
+  assertEquals(await input.evaluate((el: HTMLInputElement) => el.getAttribute("aria-disabled")), "true");
 
   await button.click();
 
   assert(!(await input.evaluate((el: HTMLInputElement) => el.hasAttribute("disabled"))));
+  assertEquals(await input.evaluate((el: HTMLInputElement) => el.getAttribute("aria-disabled")), "false");
 
   await page.close();
 });
